@@ -5,7 +5,8 @@
 
   var step = null, rhythm = null, speed = 'normal', withArms = false;
   var ctx = null, playing = false, t0 = 0, spb = 0, nextNo = 0, timer = 0, raf = 0, nodes = [];
-  var feet = {}, arms = {};
+  var feet = {}, arms = {}, bounds = null;
+  var ARM_GAP = 22; // '앞' 글자가 들어갈 높이
 
   function el(tag, attrs, parent) {
     var e = document.createElementNS(SVG, tag);
@@ -36,13 +37,28 @@
     };
   }
 
+  // 모든 프레임의 발 위치 + 발 크기(들어 올릴 때 커지는 것 포함)
+  function footBounds(s) {
+    var half = 0, top = 0, bottom = 0;
+    s.frames.forEach(function (f) {
+      ['L', 'R'].forEach(function (side) {
+        half = Math.max(half, Math.abs(f[side].x) + 26);
+        top = Math.min(top, f[side].y - 58);
+        bottom = Math.max(bottom, f[side].y + 50);
+      });
+    });
+    return { half: half, top: top, bottom: bottom };
+  }
+
   function buildStage() {
     $('stage').innerHTML = '';
-    var front = el('text', { x: 0, y: -68, 'text-anchor': 'middle', 'font-size': 12, fill: '#888' }, $('stage'));
+    bounds = footBounds(step);
+    var front = el('text', { x: 0, y: bounds.top - 5, 'text-anchor': 'middle', 'font-size': 12, fill: '#888' }, $('stage'));
     front.textContent = '▲ 앞';
     buildFoot('L');
     buildFoot('R');
-    var body = el('g', { id: 'body' }, $('stage'));
+    // 팔 그림(원래 아래 끝 -95)은 '앞' 글자 위에 둔다
+    var body = el('g', { id: 'body', transform: 'translate(0 ' + (bounds.top - ARM_GAP + 95) + ')' }, $('stage'));
     buildArm('L', body);
     buildArm('R', body);
     el('ellipse', { cx: 0, cy: -130, rx: 36, ry: 15, fill: '#555' }, body);
@@ -51,7 +67,9 @@
 
   function applyArms() {
     $('body').style.display = withArms ? '' : 'none';
-    $('stage').setAttribute('viewBox', withArms ? '-85 -185 170 245' : '-75 -82 150 142');
+    var half = Math.max(bounds.half, withArms ? 75 : 0);
+    var top = bounds.top - (withArms ? ARM_GAP + 88 : 20);
+    $('stage').setAttribute('viewBox', [-half, top, 2 * half, bounds.bottom - top].join(' '));
     $('armnote').hidden = !withArms;
     $('feetonly').classList.toggle('on', !withArms);
     $('witharms').classList.toggle('on', withArms);
@@ -64,17 +82,24 @@
     ['L', 'R'].forEach(function (side) {
       var down = cur.weight === 'both' || cur.weight === side;
       var x = cur[side].x, y = cur[side].y, lift = 0;
+      // 쉼: 앞 2/3는 멈추고 마지막 1/3에 이동. 찍기: 앞 절반은 바닥에 머문다
+      var go = cur.rest ? Math.max(0, 3 * k - 2) : cur.tap === side ? Math.max(0, 2 * k - 1) : k;
+      var tapping = cur.tap === side && k < 0.5;
       // 다음에 디딜 발이 떠 있으면 들어 올렸다가 다음 박자에 내려놓는다
       if (!down && next.move === side) {
-        x = mix(x, next[side].x, k);
-        y = mix(y, next[side].y, k);
-        lift = Math.sin(Math.PI * k);
+        x = mix(x, next[side].x, go);
+        y = mix(y, next[side].y, go);
+        lift = Math.sin(Math.PI * go);
       }
       var f = feet[side];
       f.g.setAttribute('transform', 'translate(' + x + ' ' + (y - 8 * lift) + ') scale(' + (1 + 0.15 * lift) + ')');
       f.g.setAttribute('data-down', down ? '1' : '0');
-      f.shape.setAttribute('fill', down ? COLOR[side] : 'none');
-      f.label.setAttribute('fill', down ? '#111' : COLOR[side]);
+      f.shape.setAttribute('fill', down || tapping ? COLOR[side] : 'none');
+      f.shape.setAttribute('fill-opacity', tapping ? 0.3 : 1);
+      f.shape.setAttribute('stroke-dasharray', tapping ? '6 4' : 'none');
+      f.label.setAttribute('fill', down ? '#111' : tapping ? '#fff' : COLOR[side]);
+      f.label.setAttribute('font-size', tapping ? 15 : 20);
+      f.label.textContent = tapping ? '찍기' : side === 'L' ? '왼' : '오';
 
       var swing = mix(cur.arms[side], next.arms[side], k);
       var s = side === 'L' ? -1 : 1;
@@ -87,8 +112,9 @@
   }
 
   function idle() {
-    var f = step.frames[0];
-    var rest = { weight: 'both', L: f.L, R: f.R, arms: { L: 0, R: 0 } };
+    // 시작 전 자세 = 한 묶음이 끝났을 때의 발 위치
+    var f = step.frames[step.frames.length - 1];
+    var rest = { weight: step.startWeight || 'both', L: f.L, R: f.R, arms: { L: 0, R: 0 } };
     draw(rest, rest, 0);
     $('count').textContent = '–';
   }
@@ -116,7 +142,7 @@
 
   function schedule() {
     while (timeOf(nextNo) < ctx.currentTime + 0.15) {
-      click(timeOf(nextNo), nextNo % step.frames.length === 0);
+      click(timeOf(nextNo), step.frames[nextNo % step.frames.length].label === '1');
       nextNo++;
     }
   }

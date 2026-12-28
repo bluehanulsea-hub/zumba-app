@@ -1,6 +1,9 @@
 // 리듬·스텝 데이터. 여기에 추가하면 화면 코드를 고치지 않아도 목록에 나옵니다.
 //
-// 발 위치: x는 가운데에서 좌(-)·우(+), y는 앞(-)·뒤(+). 그림 범위는 대략 -70~70.
+// startWeight: 시작 전 체중 (없으면 양발)
+// tap: 체중 없이 찍는 발, rest: 발을 멈추는 박자
+//
+// 발 위치: x는 가운데에서 좌(-)·우(+), y는 앞(-)·뒤(+). 그림 영역은 스텝의 이동 범위에 맞춰 정해집니다.
 // weight: 체중이 실린 발 'L' | 'R' | 'both'
 // move: 이 박자에 디디는 발 'L' | 'R' | null(움직임 없음)
 // arms: 손 위치 1 = 앞, -1 = 뒤
@@ -8,7 +11,9 @@
 // check: '확정' | '확인 필요'
 
 var RHYTHMS = [
-  { id: 'merengue', name: '메렝게', bpm: { slow: 80, normal: 110, fast: 140 } }
+  { id: 'merengue', name: '메렝게', bpm: { slow: 80, normal: 110, fast: 140 } },
+  { id: 'salsa', name: '살사', bpm: { slow: 80, normal: 110, fast: 140 } },
+  { id: 'chacha', name: '차차차', bpm: { slow: 80, normal: 110, fast: 140 } }
 ];
 
 var STEPS = [
@@ -24,6 +29,81 @@ var STEPS = [
       { at: 1, label: '2', move: 'R', weight: 'R', L: { x: -35, y: 0 }, R: { x: 35, y: 0 }, arms: { L: 1, R: -1 } },
       { at: 2, label: '3', move: 'L', weight: 'L', L: { x: -35, y: 0 }, R: { x: 35, y: 0 }, arms: { L: -1, R: 1 } },
       { at: 3, label: '4', move: 'R', weight: 'R', L: { x: -35, y: 0 }, R: { x: 35, y: 0 }, arms: { L: 1, R: -1 } }
+    ]
+  },
+  {
+    id: 'merengue-side',
+    rhythm: 'merengue',
+    name: '옆 이동',
+    beats: 8,
+    check: { feet: '확인 필요', arms: '확인 필요' },
+    armNote: '팔꿈치를 굽히고 박자마다 번갈아 흔들기 (1박에 오른팔이 앞)',
+    frames: [
+      { at: 0, label: '1', move: 'L', weight: 'L', L: { x: -24, y: 0 }, R: { x: 54, y: 0 }, arms: { L: -1, R: 1 } },
+      { at: 1, label: '2', move: 'R', weight: 'R', L: { x: -24, y: 0 }, R: { x: 24, y: 0 }, arms: { L: 1, R: -1 } },
+      { at: 2, label: '3', move: 'L', weight: 'L', L: { x: -54, y: 0 }, R: { x: 24, y: 0 }, arms: { L: -1, R: 1 } },
+      { at: 3, label: '4', move: 'R', weight: 'L', L: { x: -54, y: 0 }, R: { x: -6, y: 0 }, arms: { L: 1, R: -1 }, tap: 'R' },
+      { at: 4, label: '5', move: 'R', weight: 'R', L: { x: -54, y: 0 }, R: { x: 24, y: 0 }, arms: { L: -1, R: 1 } },
+      { at: 5, label: '6', move: 'L', weight: 'L', L: { x: -24, y: 0 }, R: { x: 24, y: 0 }, arms: { L: 1, R: -1 } },
+      { at: 6, label: '7', move: 'R', weight: 'R', L: { x: -24, y: 0 }, R: { x: 54, y: 0 }, arms: { L: -1, R: 1 } },
+      { at: 7, label: '8', move: 'L', weight: 'R', L: { x: 6, y: 0 }, R: { x: 54, y: 0 }, arms: { L: 1, R: -1 }, tap: 'L' }
+    ]
+  },
+  {
+    id: 'salsa-basic',
+    rhythm: 'salsa',
+    name: '앞뒤 베이직',
+    beats: 8,
+    check: { feet: '확정', arms: '확인 필요' },
+    armNote: '팔꿈치를 굽히고 번갈아 흔들기 (왼발을 디딜 때 오른팔이 앞), 4·8박은 쉼',
+    frames: [
+      { at: 0, label: '1', move: 'L', weight: 'L', L: { x: -24, y: -40 }, R: { x: 24, y: 0 }, arms: { L: -1, R: 1 } },
+      { at: 1, label: '2', move: 'R', weight: 'R', L: { x: -24, y: -40 }, R: { x: 24, y: 0 }, arms: { L: 1, R: -1 } },
+      { at: 2, label: '3', move: 'L', weight: 'L', L: { x: -24, y: 0 }, R: { x: 24, y: 0 }, arms: { L: -1, R: 1 } },
+      { at: 3, label: '쉼', move: null, weight: 'L', L: { x: -24, y: 0 }, R: { x: 24, y: 0 }, arms: { L: -1, R: 1 }, rest: true },
+      { at: 4, label: '5', move: 'R', weight: 'R', L: { x: -24, y: 0 }, R: { x: 24, y: 40 }, arms: { L: 1, R: -1 } },
+      { at: 5, label: '6', move: 'L', weight: 'L', L: { x: -24, y: 0 }, R: { x: 24, y: 40 }, arms: { L: -1, R: 1 } },
+      { at: 6, label: '7', move: 'R', weight: 'R', L: { x: -24, y: 0 }, R: { x: 24, y: 0 }, arms: { L: 1, R: -1 } },
+      { at: 7, label: '쉼', move: null, weight: 'R', L: { x: -24, y: 0 }, R: { x: 24, y: 0 }, arms: { L: 1, R: -1 }, rest: true }
+    ]
+  },
+  {
+    id: 'salsa-side',
+    rhythm: 'salsa',
+    name: '옆 베이직',
+    beats: 8,
+    check: { feet: '확인 필요', arms: '확인 필요' },
+    armNote: '팔꿈치를 굽히고 번갈아 흔들기 (왼발을 디딜 때 오른팔이 앞), 4·8박은 쉼',
+    frames: [
+      { at: 0, label: '1', move: 'L', weight: 'L', L: { x: -55, y: 0 }, R: { x: 24, y: 0 }, arms: { L: -1, R: 1 } },
+      { at: 1, label: '2', move: 'R', weight: 'R', L: { x: -55, y: 0 }, R: { x: 24, y: 0 }, arms: { L: 1, R: -1 } },
+      { at: 2, label: '3', move: 'L', weight: 'L', L: { x: -24, y: 0 }, R: { x: 24, y: 0 }, arms: { L: -1, R: 1 } },
+      { at: 3, label: '쉼', move: null, weight: 'L', L: { x: -24, y: 0 }, R: { x: 24, y: 0 }, arms: { L: -1, R: 1 }, rest: true },
+      { at: 4, label: '5', move: 'R', weight: 'R', L: { x: -24, y: 0 }, R: { x: 55, y: 0 }, arms: { L: 1, R: -1 } },
+      { at: 5, label: '6', move: 'L', weight: 'L', L: { x: -24, y: 0 }, R: { x: 55, y: 0 }, arms: { L: -1, R: 1 } },
+      { at: 6, label: '7', move: 'R', weight: 'R', L: { x: -24, y: 0 }, R: { x: 24, y: 0 }, arms: { L: 1, R: -1 } },
+      { at: 7, label: '쉼', move: null, weight: 'R', L: { x: -24, y: 0 }, R: { x: 24, y: 0 }, arms: { L: 1, R: -1 }, rest: true }
+    ]
+  },
+  {
+    id: 'chacha-basic',
+    rhythm: 'chacha',
+    name: '앞뒤 베이직',
+    beats: 8,
+    startWeight: 'R',
+    check: { feet: '확정', arms: '확인 필요' },
+    armNote: '팔꿈치를 굽히고 번갈아 흔들기 (왼발을 디딜 때 오른팔이 앞)',
+    frames: [
+      { at: 0, label: '2', move: 'L', weight: 'L', L: { x: -9, y: -40 }, R: { x: 69, y: 0 }, arms: { L: -1, R: 1 } },
+      { at: 1, label: '3', move: 'R', weight: 'R', L: { x: -9, y: -40 }, R: { x: 69, y: 0 }, arms: { L: 1, R: -1 } },
+      { at: 2, label: '4', move: 'L', weight: 'L', L: { x: -39, y: 0 }, R: { x: 69, y: 0 }, arms: { L: -1, R: 1 } },
+      { at: 2.5, label: '&', move: 'R', weight: 'R', L: { x: -39, y: 0 }, R: { x: 9, y: 0 }, arms: { L: 1, R: -1 } },
+      { at: 3, label: '1', move: 'L', weight: 'L', L: { x: -69, y: 0 }, R: { x: 9, y: 0 }, arms: { L: -1, R: 1 } },
+      { at: 4, label: '2', move: 'R', weight: 'R', L: { x: -69, y: 0 }, R: { x: 9, y: 40 }, arms: { L: 1, R: -1 } },
+      { at: 5, label: '3', move: 'L', weight: 'L', L: { x: -69, y: 0 }, R: { x: 9, y: 40 }, arms: { L: -1, R: 1 } },
+      { at: 6, label: '4', move: 'R', weight: 'R', L: { x: -69, y: 0 }, R: { x: 39, y: 0 }, arms: { L: 1, R: -1 } },
+      { at: 6.5, label: '&', move: 'L', weight: 'L', L: { x: -9, y: 0 }, R: { x: 39, y: 0 }, arms: { L: -1, R: 1 } },
+      { at: 7, label: '1', move: 'R', weight: 'R', L: { x: -9, y: 0 }, R: { x: 69, y: 0 }, arms: { L: 1, R: -1 } }
     ]
   }
 ];
