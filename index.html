@@ -1,0 +1,142 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>줌바 따라하기</title>
+<style>
+body{margin:0;background:#111;color:#eee;font:16px sans-serif}
+#box{position:sticky;top:0;aspect-ratio:16/9;background:#000;z-index:1}
+#box iframe{width:100%;height:100%;border:0}
+#box.mirror iframe{transform:scaleX(-1)}
+main{padding:12px}
+.row{display:flex;gap:8px;margin-bottom:8px}
+button,input{font-size:16px;padding:12px;border-radius:10px;border:0;background:#2a2a2a;color:#eee;flex:1;min-width:0}
+button.on{background:#c2185b}
+#info{text-align:center;margin:8px 0}
+[hidden]{display:none!important}
+.screen{min-height:100vh;min-height:100dvh;box-sizing:border-box;padding:12px;display:flex;flex-direction:column;gap:10px}
+.screen button,.screen .row{flex:none}
+.screen .row{display:flex;margin:0}
+.screen .row button{flex:1}
+.bar{display:flex;align-items:center;gap:10px}
+.bar h1{margin:0;font-size:24px}
+.backbtn{flex:none}
+.screen .item{display:block;padding:24px 16px;border-radius:14px;background:#2a2a2a;color:#eee;text-decoration:none;font-size:32px;font-weight:bold;text-align:center}
+.item small{display:block;font-size:18px;font-weight:normal;margin-top:6px;color:#bbb}
+#home{justify-content:center}
+#home h1{text-align:center}
+.screen .item.main{background:#c2185b}
+#video>.backbtn{margin:8px 12px}
+#items{display:flex;flex-direction:column;gap:10px}
+#check{color:#111;background:#ffd54f;border-radius:8px;padding:4px 10px;font-size:18px;font-weight:bold;text-align:center}
+#check:empty{display:none}
+#study{height:100vh;height:100dvh;min-height:0;overflow:auto;gap:8px}
+#view{flex:1;display:flex;flex-direction:column;align-items:center;min-height:200px}
+#count{font-size:min(15vh,40vw);font-weight:bold;line-height:1}
+#stage{width:100%;flex:1;min-height:0}
+#armnote{text-align:center;font-size:15px}
+#controls{display:flex;flex-direction:column;gap:6px}
+#controls button{font-size:19px;padding:9px}
+#controls #start{background:#c2185b;font-weight:bold;font-size:28px}
+[data-speed] small{display:block;font-size:13px;opacity:.7}
+.learnedbox{display:flex;align-items:center;justify-content:center;gap:10px;font-size:22px;padding:6px}
+.learnedbox input{flex:none;width:28px;height:28px;margin:0;accent-color:#c2185b}
+@media (orientation:landscape){
+#study{display:grid;padding:8px 12px;gap:6px 10px;grid-template:auto minmax(0,1fr)/minmax(0,3fr) minmax(250px,2fr)}
+#study>.bar{grid-area:1/1}
+#study>#check{grid-area:1/2;align-self:center;font-size:15px}
+.bar h1{font-size:20px}
+.bar .backbtn{padding:8px 12px}
+#view{flex-direction:row;grid-area:2/1;min-height:0}
+#count{font-size:min(45vh,16vw);min-width:1.3em;text-align:center}
+#stage{height:100%}
+#controls{grid-area:2/2;min-height:0;overflow:auto;gap:5px}
+#controls button{font-size:17px;padding:7px 4px}
+#controls #start{font-size:24px}
+[data-speed] small{display:inline;margin-left:4px;font-size:11px}
+#armnote{font-size:13px}
+.learnedbox{font-size:19px;padding:2px}
+}
+</style></head><body>
+<section id="home" class="screen">
+<h1>줌바 따라하기</h1>
+<a class="item main" href="#video">영상 연습</a>
+<a class="item" href="#learn">리듬 학습</a>
+</section>
+<section id="video" hidden>
+<button class="backbtn">← 처음</button>
+<div id="box"><div id="player"></div></div>
+<main>
+<div class="row"><input id="url" placeholder="유튜브 링크 붙여넣기"><button id="load" style="flex:0 0 80px">열기</button></div>
+<div class="row"><button data-s="0.5">0.5배</button><button data-s="0.75">0.75배</button><button data-s="1">1배</button></div>
+<div class="row"><button id="play">재생/정지</button><button id="back">◀ 3초</button><button id="mirror">거울모드</button></div>
+<div class="row"><button id="a">① 시작점</button><button id="b">② 끝점</button><button id="off">반복 해제</button></div>
+<div id="info">링크를 열어 주세요</div>
+<div class="row"><button id="save">이 구간 저장</button></div>
+<div id="list"></div>
+</main>
+</section>
+<section id="pick" class="screen" hidden>
+<div class="bar"><button class="backbtn">← 뒤로</button><h1 id="picktitle"></h1></div>
+<div id="items"></div>
+</section>
+<section id="study" class="screen" hidden>
+<div class="bar"><button class="backbtn">← 뒤로</button><h1 id="studytitle"></h1></div>
+<div id="check"></div>
+<div id="view">
+<div id="count">–</div>
+<svg id="stage" role="img" aria-label="발자국 그림"></svg>
+</div>
+<div id="controls">
+<div id="armnote" hidden></div>
+<button id="start">시작</button>
+<div class="row"><button data-speed="slow">느리게<small></small></button><button data-speed="normal">보통<small></small></button><button data-speed="fast">빠르게<small></small></button></div>
+<div class="row"><button id="feetonly">발만</button><button id="witharms">팔 추가</button></div>
+<label class="learnedbox"><input type="checkbox" id="learned">익힘</label>
+</div>
+</section>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+var p,ready=false,vid='',A=null,B=null,$=function(i){return document.getElementById(i)};
+function get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function fmt(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
+function idOf(u){var m=u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);return m?m[1]:null}
+function info(){$('info').textContent='반복: '+(A===null?'-':fmt(A))+' ~ '+(B===null?'-':fmt(B))}
+function open(u){
+  var id=idOf(u); if(!id){$('info').textContent='링크를 확인해 주세요';return}
+  if(!window.YT||!YT.Player){$('info').textContent='잠시 후 다시 눌러 주세요';return}
+  vid=id;A=B=null;put('last',u);info();list();
+  if(p){if(ready)p.cueVideoById(id);return}
+  p=new YT.Player('player',{videoId:id,playerVars:{playsinline:1,rel:0},
+    events:{onReady:function(){ready=true},onError:function(e){$('info').textContent='재생 오류 '+e.data}}});
+}
+function list(){
+  var s=get('seg_'+vid)||[];$('list').innerHTML='';
+  s.forEach(function(x,i){
+    var r=document.createElement('div');r.className='row';
+    var g=document.createElement('button');g.textContent=(i+1)+'. '+x.n+' ('+fmt(x.a)+'~'+fmt(x.b)+')';g.style.flex='5';
+    g.onclick=function(){if(!ready)return;A=x.a;B=x.b;info();p.seekTo(A,true);p.playVideo()};
+    var d=document.createElement('button');d.textContent='삭제';
+    d.onclick=function(){s.splice(i,1);put('seg_'+vid,s);list()};
+    r.append(g,d);$('list').append(r);
+  });
+}
+$('load').onclick=function(){open($('url').value)};
+document.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){
+  if(!ready)return;p.setPlaybackRate(+b.dataset.s);
+  document.querySelectorAll('[data-s]').forEach(function(c){c.classList.toggle('on',c===b)})}});
+$('play').onclick=function(){if(ready)p.getPlayerState()===1?p.pauseVideo():p.playVideo()};
+$('back').onclick=function(){if(ready)p.seekTo(Math.max(0,p.getCurrentTime()-3),true)};
+$('mirror').onclick=function(){$('mirror').classList.toggle('on',$('box').classList.toggle('mirror'))};
+$('a').onclick=function(){if(!ready)return;A=p.getCurrentTime();if(B!==null&&B<=A)B=null;info()};
+$('b').onclick=function(){if(!ready||A===null)return;var t=p.getCurrentTime();if(t>A+1){B=t;info();p.seekTo(A,true)}};
+$('off').onclick=function(){A=B=null;info()};
+$('save').onclick=function(){
+  if(A===null||B===null){$('info').textContent='시작점과 끝점을 먼저 정해 주세요';return}
+  var n=prompt('동작 이름 (예: 차차차, 팔 올리기)','동작');if(!n)return;
+  var s=get('seg_'+vid)||[];s.push({n:n,a:A,b:B});put('seg_'+vid,s);list()};
+setInterval(function(){if(ready&&!$('video').hidden&&A!==null&&B!==null&&(p.getCurrentTime()>=B||p.getPlayerState()===0)){p.seekTo(A,true);p.playVideo()}},200);
+$('url').value=get('last')||'';
+</script>
+<script src="steps.js"></script>
+<script src="learn.js"></script></body></html>
