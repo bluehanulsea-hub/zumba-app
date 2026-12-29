@@ -56,6 +56,12 @@
     bounds = footBounds(step);
     var front = el('text', { x: 0, y: bounds.top - 5, 'text-anchor': 'middle', 'font-size': 12, fill: '#888' }, $('stage'));
     front.textContent = '▲ 앞';
+    // 뒤꿈치를 든 발: 앞부분만 채운다
+    var defs = el('defs', {}, $('stage'));
+    ['L', 'R'].forEach(function (side) {
+      var g = el('linearGradient', { id: 'heel' + side, gradientUnits: 'userSpaceOnUse', x1: 0, y1: -40, x2: 0, y2: 40 }, defs);
+      [1, 0].forEach(function (o) { el('stop', { offset: 0.55, 'stop-color': COLOR[side], 'stop-opacity': o }, g); });
+    });
     buildFoot('L');
     buildFoot('R');
     // 팔 그림(원래 아래 끝 -95)은 '앞' 글자 위에 둔다
@@ -95,12 +101,15 @@
       var f = feet[side];
       f.g.setAttribute('transform', 'translate(' + x + ' ' + (y - 8 * lift) + ') scale(' + (1 + 0.15 * lift) + ')');
       f.g.setAttribute('data-down', down ? '1' : '0');
-      f.shape.setAttribute('fill', down || tapping ? COLOR[side] : 'none');
-      f.shape.setAttribute('fill-opacity', tapping ? 0.3 : 1);
-      f.shape.setAttribute('stroke-dasharray', tapping ? '6 4' : 'none');
-      f.label.setAttribute('fill', down ? '#111' : tapping ? '#fff' : COLOR[side]);
-      f.label.setAttribute('font-size', tapping ? 15 : 20);
-      f.label.textContent = tapping ? '찍기' : side === 'L' ? '왼' : '오';
+      var stomp = tapping && !!cur.stomp, soft = tapping && !stomp;
+      var heel = down && cur.heelUp === side;
+      f.shape.setAttribute('fill', heel ? 'url(#heel' + side + ')' : down || tapping ? COLOR[side] : 'none');
+      f.shape.setAttribute('fill-opacity', soft ? 0.3 : 1);
+      f.shape.setAttribute('stroke-dasharray', soft ? '6 4' : 'none');
+      f.label.setAttribute('fill', down || stomp ? '#111' : soft ? '#fff' : COLOR[side]);
+      f.label.setAttribute('font-size', soft ? 15 : stomp ? 22 : 20);
+      f.label.setAttribute('y', heel ? -1 : 12); // 채운 앞부분 안에 글자를 둔다
+      f.label.textContent = stomp ? '쿵' : soft ? '찍기' : side === 'L' ? '왼' : '오';
 
       var swing = mix(cur.arms[side], next.arms[side], k);
       var s = side === 'L' ? -1 : 1;
@@ -272,6 +281,7 @@
     $('studytitle').textContent = r.name + ' · ' + s.name;
     $('check').textContent = unchecked(s);
     $('armnote').textContent = s.armNote || '';
+    $('note').textContent = s.note || '';
     $('learned').checked = !!learned()[s.id];
     buildStage();
     applyArms();
