@@ -12,6 +12,12 @@ main{padding:12px}
 button,input{font-size:16px;padding:12px;border-radius:10px;border:0;background:#2a2a2a;color:#eee;flex:1;min-width:0}
 button.on{background:#c2185b}
 #info{text-align:center;margin:8px 0}
+.seg{margin-bottom:14px}
+.seg>button{display:block;width:100%;margin-bottom:6px;overflow-wrap:anywhere}
+.seg .row{margin:0}
+.seg .row button{flex:none}
+select{flex:1;min-width:0;font-size:16px;padding:12px;border-radius:10px;border:0;background:#2a2a2a;color:#eee}
+.seg .learnbtn{background:#c2185b}
 [hidden]{display:none!important}
 .screen{min-height:100vh;min-height:100dvh;box-sizing:border-box;padding:12px;display:flex;flex-direction:column;gap:10px}
 .screen button,.screen .row{flex:none}
@@ -32,6 +38,7 @@ button.on{background:#c2185b}
 #study{height:100vh;height:100dvh;min-height:0;overflow:auto;gap:8px}
 #view{flex:1;display:flex;flex-direction:column;align-items:center;min-height:200px}
 #count{font-size:min(15vh,40vw);font-weight:bold;line-height:1}
+#count.ready{color:#ffd54f;transform:scale(.6)}
 #stage{width:100%;flex:1;min-height:0}
 #armnote{text-align:center;font-size:15px}
 #controls{display:flex;flex-direction:column;gap:6px}
@@ -113,6 +120,7 @@ button.on{background:#c2185b}
 </div>
 </section>
 <script src="https://www.youtube.com/iframe_api"></script>
+<script src="steps.js"></script>
 <script>
 var p,ready=false,vid='',A=null,B=null,$=function(i){return document.getElementById(i)};
 function get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
@@ -128,15 +136,29 @@ function open(u){
   p=new YT.Player('player',{videoId:id,playerVars:{playsinline:1,rel:0},
     events:{onReady:function(){ready=true;if(vid!==id)p.cueVideoById(vid)},onError:function(e){$('info').textContent='재생 오류 '+e.data}}});
 }
+// 구간에 지정할 스텝 선택 목록 (steps.js에서 만든다)
+function stepSelect(cur,change){
+  var e=document.createElement('select');e.setAttribute('aria-label','스텝 지정');
+  e.add(new Option('스텝 지정 안 함',''));
+  RHYTHMS.forEach(function(h){STEPS.forEach(function(t){if(t.rhythm===h.id)e.add(new Option(h.name+' · '+t.name,t.id))})});
+  if(cur&&!STEPS.some(function(t){return t.id===cur}))e.add(new Option('없는 스텝',cur));
+  e.value=cur||'';e.onchange=function(){change(e.value)};
+  return e;
+}
 function list(){
   var s=get('seg_'+vid)||[];$('list').innerHTML='';
   s.forEach(function(x,i){
+    var w=document.createElement('div');w.className='seg';
     var r=document.createElement('div');r.className='row';
-    var g=document.createElement('button');g.textContent=(i+1)+'. '+x.n+' ('+fmt(x.a)+'~'+fmt(x.b)+')';g.style.flex='5';
+    var g=document.createElement('button');g.textContent=(i+1)+'. '+x.n+' ('+fmt(x.a)+'~'+fmt(x.b)+')';
     g.onclick=function(){if(!ready)return;A=x.a;B=x.b;info();p.seekTo(A,true);p.playVideo()};
     var d=document.createElement('button');d.textContent='삭제';
     d.onclick=function(){s.splice(i,1);put('seg_'+vid,s);list()};
-    r.append(g,d);$('list').append(r);
+    var st=STEPS.filter(function(t){return t.id===x.step})[0];
+    r.append(stepSelect(x.step,function(v){if(v)x.step=v;else delete x.step;put('seg_'+vid,s);list()}));
+    if(st){var l=document.createElement('button');l.className='learnbtn';l.textContent='스텝 배우기';
+      l.onclick=function(){location.hash='#learn/'+st.rhythm+'/'+st.id};r.append(l)}
+    r.append(d);w.append(g,r);$('list').append(w);
   });
 }
 $('load').onclick=function(){open($('url').value)};
@@ -156,5 +178,4 @@ $('save').onclick=function(){
 setInterval(function(){if(ready&&!$('video').hidden&&A!==null&&B!==null&&(p.getCurrentTime()>=B||p.getPlayerState()===0)){p.seekTo(A,true);p.playVideo()}},200);
 $('url').value=get('last')||'';
 </script>
-<script src="steps.js"></script>
 <script src="learn.js"></script></body></html>

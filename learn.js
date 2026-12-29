@@ -6,6 +6,7 @@
   var step = null, rhythm = null, speed = 'normal', withArms = false;
   var ctx = null, playing = false, t0 = 0, spb = 0, nextNo = 0, timer = 0, raf = 0, nodes = [];
   var feet = {}, arms = {}, bounds = null;
+  var COUNT_IN = 4; // 시작 전 준비 박자 수
   var ARM_GAP = 22; // '앞' 글자가 들어갈 높이
 
   function el(tag, attrs, parent) {
@@ -111,12 +112,33 @@
     });
   }
 
-  function idle() {
-    // 시작 전 자세 = 한 묶음이 끝났을 때의 발 위치
+  // 시작 전 자세 = 한 묶음이 끝났을 때의 발 위치
+  function startPose() {
     var f = step.frames[step.frames.length - 1];
-    var rest = { weight: step.startWeight || 'both', L: f.L, R: f.R, arms: { L: 0, R: 0 } };
-    draw(rest, rest, 0);
-    $('count').textContent = '–';
+    return { weight: step.startWeight || 'both', L: f.L, R: f.R, arms: { L: 0, R: 0 } };
+  }
+
+  function showCount(text, ready) {
+    var c = $('count');
+    c.classList.toggle('ready', ready);
+    if (c.textContent !== text) c.textContent = text;
+  }
+
+  function idle() {
+    var pose = startPose();
+    draw(pose, pose, 0);
+    showCount('–', false);
+  }
+
+  // beat: 첫 박까지 남은 박자(음수). 앞 박들은 멈추고, 마지막 박에 첫 발을 옮긴다
+  function countIn(beat) {
+    if (beat < -COUNT_IN) return;
+    showCount(String(Math.ceil(-beat)), true);
+    var pose = startPose(), first = step.frames[0];
+    if (beat < -1) { draw(pose, pose, 0); return; }
+    // 첫 발이 뜰 수 있게 체중을 반대 발에 옮긴다
+    if (first.move) pose.weight = first.move === 'L' ? 'R' : 'L';
+    draw(pose, first, beat + 1);
   }
 
   // ---------- 박자 ----------
@@ -156,14 +178,14 @@
     if (!playing) return;
     raf = requestAnimationFrame(render);
     var pos = (heard() - t0) / spb;
-    if (pos < 0) return;
+    if (pos < 0) { countIn(pos); return; }
     pos %= step.beats;
     var fr = step.frames, i = fr.length - 1;
     while (i > 0 && fr[i].at > pos) i--;
     var next = fr[(i + 1) % fr.length];
     var end = i + 1 < fr.length ? next.at : step.beats + next.at;
     draw(fr[i], next, Math.max(0, Math.min(1, (pos - fr[i].at) / (end - fr[i].at))));
-    if ($('count').textContent !== fr[i].label) $('count').textContent = fr[i].label;
+    showCount(fr[i].label, false);
   }
 
   function start() {
@@ -173,7 +195,9 @@
     ctx.resume();
     playing = true;
     spb = 60 / rhythm.bpm[speed];
-    t0 = ctx.currentTime + 0.2;
+    t0 = ctx.currentTime + 0.2 + COUNT_IN * spb;
+    // 준비 박자는 한 번만, 약한 클릭음으로 미리 예약
+    for (var n = COUNT_IN; n > 0; n--) click(t0 - n * spb, false);
     nextNo = 0;
     schedule();
     timer = setInterval(schedule, 25);
